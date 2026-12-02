@@ -68,3 +68,30 @@ expect(onEnter).not.toHaveBeenCalled();
 ```
 
 주의할 점 하나 — 이 가드를 추가하면 **`nativeEvent` 없이 만든 가짜 이벤트를 넘기던 기존 테스트가 깨진다.** `{ key: 'Enter', preventDefault: vi.fn() }` 같은 객체를 쓰고 있었다면 `nativeEvent: { isComposing: false }`를 채워 실제 이벤트 모양에 맞춰야 한다.
+
+## Safari 는 `isComposing` 만으로 부족하다
+
+Safari 는 조합을 확정하는 키의 `keydown` 에서 `isComposing` 을 `false` 로 주고 `keyCode` 를 `229` 로 준다. 그래서 `isComposing` 만 보면 Safari 에서는 위 버그가 그대로 남는다. MDN 이 권하는 판정은 둘 다 보는 것이다.
+
+```ts
+const composing = event.isComposing || event.keyCode === 229;
+```
+
+### 그런데 구분자 키에 이걸 그대로 쓰면 반대 버그가 난다
+
+태그·칩 입력처럼 쉼표로 항목을 끊는 칸에서 위 판정을 쓰면, 조합 중에 누른 쉼표의 `keydown` 도 `229` 로 와서 "조합 중"으로 걸러진다. 구분자 처리가 통째로 건너뛰어지고 **쉼표가 칸에 글자로 들어간다.**
+
+Enter 와 구분자 키가 원하는 것이 다르다.
+
+- Enter — 조합 확정 키 그 자체다. 확정 Enter 를 실행으로 받으면 안 되니 `229` 까지 막는다
+- 쉼표 같은 구분자 — 눌린 순간 조합은 이미 끝난다. 막아야 할 건 진짜 조합 중(`isComposing`)일 때뿐이다
+
+그래서 판정 함수 하나에 옵션을 둔다.
+
+```ts
+export function isComposingKey(event: KeyboardEvent, { separator = false } = {}) {
+  return event.isComposing || (!separator && event.keyCode === 229);
+}
+```
+
+Enter 가 구분자 목록에도 들어 있는 컴포넌트(태그 입력의 Enter)는 `separator: false` 쪽으로 판정해야 한다는 점만 주의하면 된다. 이 함정은 Safari 에서 쉼표로 끊는 입력을 직접 쳐 보기 전엔 안 보인다 — 영문 테스트로는 Enter 버그와 마찬가지로 절대 못 잡는다.
