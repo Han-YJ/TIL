@@ -95,3 +95,7 @@ export function isComposingKey(event: KeyboardEvent, { separator = false } = {})
 ```
 
 Enter 가 구분자 목록에도 들어 있는 컴포넌트(태그 입력의 Enter)는 `separator: false` 쪽으로 판정해야 한다는 점만 주의하면 된다. 이 함정은 Safari 에서 쉼표로 끊는 입력을 직접 쳐 보기 전엔 안 보인다 — 영문 테스트로는 Enter 버그와 마찬가지로 절대 못 잡는다.
+
+## 같이 볼 것
+
+- [keydown 을 막아도 한글 조합 글자는 칸에 들어간다](./ime-composition-survives-blocked-keydown.md) — 입력을 막으려고 keydown 을 버리고 초점을 옮겨도 이미 시작한 조합은 원래 칸에 들어간다. 막지 말고 되돌리는 방법
